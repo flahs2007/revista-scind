@@ -1513,6 +1513,7 @@ h1 span, h2 span, h3 span {
 }
 
 @media (max-width: 768px) {
+  .comic-library-card img { object-position: 13% center; } /* en celular se ve la cara, no el título cortado */
   .comic-placeholder-cover { padding: 0 8px; }
   .comic-placeholder-cover strong { font-size: 0.86rem; letter-spacing: 0.02em; }
   .comic-placeholder-cover small { font-size: 0.78rem; line-height: 1.3; }
