@@ -29,5 +29,5 @@ El botón "Leer aquí" aparecerá solo en la sección Ediciones.
 MUY IMPORTANTE: cada vez que cambies algo de la página
 
 En index.html y en las páginas de la carpeta articulos/, busca "?v="
-y sube el número en todos (por ejemplo, de ?v=6 a ?v=7).
+y sube el número en todos (por ejemplo, de ?v=7 a ?v=8).
 Así todos los visitantes ven los archivos nuevos y no los que guardó su navegador.

@@ -16,8 +16,8 @@ window.REVISTA_CONTENIDO = {
     },
     {
       "current": false,
-      "title": "Entrevista SCIND",
-      "description": "Edición publicada por la Sociedad Científica de Ingeniería Industrial.",
+      "title": "Entrevista a José Gabriel Vaca Guzmán Mejía",
+      "description": "Vocación, eficiencia, herramientas y experiencia UCB.",
       "pdf": "entrevista-scind.pdf"
     },
     {
