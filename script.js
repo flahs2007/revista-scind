@@ -8,6 +8,23 @@ document.addEventListener("DOMContentLoaded", function () {
   const hamburger = document.getElementById("hamburger");
   const mobileMenu = document.getElementById("mobileMenu");
 
+  /* ---- Modo claro / oscuro ---- */
+  const themeToggle = document.getElementById("themeToggle");
+  function updateThemeButton() {
+    const label = document.documentElement.dataset.theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.title = label;
+  }
+  if (themeToggle) {
+    updateThemeButton();
+    themeToggle.addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = theme;
+      try { localStorage.setItem("tema", theme); } catch { /* sin almacenamiento: dura hasta cerrar la página */ }
+      updateThemeButton();
+    });
+  }
+
   /* ---- Navbar scroll ---- */
   let pendingNavUpdate = false;
   function updateNavbarScrolled() {
@@ -311,6 +328,7 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       const following = comicButtons[(index + 1) % comicButtons.length].dataset.comicTitle;
       nextInterview.textContent = `Siguiente: ${following.replace(/^Entrevista a /, "")} →`;
+      viewer.classList.toggle("is-text-document", "textDocument" in comicButtons[index].dataset);
       renderThumbs();
       showPage(1);
       if (shouldScroll && !isFullscreen()) scrollToSection(viewer);
