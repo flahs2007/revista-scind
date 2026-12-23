@@ -303,7 +303,7 @@ document.addEventListener("DOMContentLoaded", function () {
         button.type = "button";
         button.className = "comic-switch";
         button.append(cover, name);
-        button.addEventListener("click", () => openComic(index, false));
+        button.addEventListener("click", () => chooseComic(index, false));
         return button;
       }));
     }
@@ -334,6 +334,43 @@ document.addEventListener("DOMContentLoaded", function () {
       if (shouldScroll && !isFullscreen()) scrollToSection(viewer);
     }
 
+    /* Enlace propio de cada publicación: termina en "#leer-" y su data-comic-link */
+    const readerHash = (index) => {
+      const { comicLink, comicPages } = comicButtons[index].dataset;
+      return `#leer-${comicLink || comicPages.split("/").pop()}`;
+    };
+    const comicFromAddress = () => comicButtons.findIndex((button, index) => readerHash(index) === location.hash.toLowerCase());
+
+    /* Al elegir una publicación, la dirección del navegador también apunta a ella */
+    function chooseComic(index, shouldScroll) {
+      openComic(index, shouldScroll);
+      try { history.replaceState(null, "", readerHash(index)); } catch { /* el visor funciona igual sin cambiar la dirección */ }
+    }
+
+    const shareText = $("comicShareText");
+    let shareTimer = 0;
+    function announceShare(message) {
+      shareText.textContent = message;
+      window.clearTimeout(shareTimer);
+      shareTimer = window.setTimeout(() => { shareText.textContent = "Compartir"; }, 2500);
+    }
+
+    /* En el celular abre el menú de compartir; en la computadora copia el enlace */
+    async function shareComic() {
+      const url = location.origin + location.pathname + readerHash(comicIndex);
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ title: `${title.textContent} | Revista Industrial UCB`, url }); return; }
+        catch (error) { if (error.name === "AbortError") return; }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        announceShare("¡Enlace copiado!");
+      } catch {
+        window.prompt("Copia este enlace:", url);
+      }
+    }
+    $("comicShare").addEventListener("click", shareComic);
+
     /* Pantalla completa, con alternativa para navegadores que no la permiten (iPhone) */
     function setFullscreen(active) {
       viewer.classList.toggle("is-fullscreen", active);
@@ -353,7 +390,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("fullscreenchange", () => setFullscreen(document.fullscreenElement === viewer));
 
     /* Botones */
-    comicButtons.forEach((button, index) => button.addEventListener("click", () => openComic(index, true)));
+    comicButtons.forEach((button, index) => button.addEventListener("click", () => chooseComic(index, true)));
     /* Enlaces de otras secciones que abren una publicación en el visor */
     document.addEventListener("click", (event) => {
       const link = event.target.closest("[data-reader]");
@@ -361,7 +398,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const index = comicButtons.findIndex((button) => button.dataset.comicPdf === link.dataset.reader);
       if (index < 0) return;
       event.preventDefault();
-      openComic(index, true);
+      chooseComic(index, true);
     });
     prevButtons.forEach((button) => button.addEventListener("click", () => showPage(page - 1)));
     nextButtons.forEach((button) => button.addEventListener("click", () => showPage(page + 1)));
@@ -369,7 +406,7 @@ document.addEventListener("DOMContentLoaded", function () {
     $("comicZoomOut").addEventListener("click", () => zoomTo(zoom / 1.35));
     zoomLabel.addEventListener("click", () => zoomTo(1));
     $("comicFullscreen").addEventListener("click", toggleFullscreen);
-    nextInterview.addEventListener("click", () => openComic((comicIndex + 1) % comicButtons.length, true));
+    nextInterview.addEventListener("click", () => chooseComic((comicIndex + 1) % comicButtons.length, true));
 
     /* Ratón: clic para ampliar, arrastrar para moverse, Ctrl + rueda para zoom */
     let drag = null;
@@ -461,7 +498,22 @@ document.addEventListener("DOMContentLoaded", function () {
     renderSwitcher();
     new ResizeObserver(layout).observe(viewer);
     window.addEventListener("resize", layout);
-    openComic(Math.max(0, comicButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true")), false);
+    const linkedComic = comicFromAddress();
+    openComic(linkedComic >= 0 ? linkedComic : Math.max(0, comicButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true")), false);
+    if (linkedComic >= 0) {
+      /* Espera a que la página termine de cargar para bajar al lugar correcto, salvo que la persona ya se haya movido */
+      let moved = false;
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach((type) => window.addEventListener(type, () => { moved = true; }, { once: true, passive: true }));
+      const goToReader = () => { if (!moved) scrollToSection(viewer); };
+      if (document.readyState === "complete") goToReader();
+      else window.addEventListener("load", () => window.setTimeout(goToReader, 60), { once: true });
+    }
+    window.addEventListener("hashchange", () => {
+      const index = comicFromAddress();
+      if (index < 0) return;
+      if (index === comicIndex) scrollToSection(viewer);
+      else openComic(index, true);
+    });
   }
   initComicReader();
 

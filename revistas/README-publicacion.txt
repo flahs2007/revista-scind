@@ -19,11 +19,13 @@ Leer una publicación dentro del visor (opcional)
    "comic-library-card" y cambia sus textos y estos datos del botón:
    - data-comic-pdf: ruta del PDF
    - data-comic-title: título
+   - data-comic-link: nombre corto para su enlace, sin espacios ni tildes.
+     Con "vol-7", el enlace para compartir termina en #leer-vol-7
    - data-comic-pages: ruta de las imágenes, sin el "-1.jpg" final
    - data-page-count: cantidad de páginas
 El botón "Leer aquí" aparecerá solo en la sección Ediciones.
 
 MUY IMPORTANTE: cada vez que cambies algo de la página
 
-En index.html, busca "?v=" y sube el número en todos (por ejemplo, de ?v=2 a ?v=3).
+En index.html, busca "?v=" y sube el número en todos (por ejemplo, de ?v=4 a ?v=5).
 Así todos los visitantes ven los archivos nuevos y no los que guardó su navegador.

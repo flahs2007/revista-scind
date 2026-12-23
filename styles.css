@@ -2452,3 +2452,42 @@ h1 span, h2 span, h3 span {
 
 /* Los documentos de solo texto se leen con letra clara sobre fondo oscuro; los cómics conservan sus colores */
 [data-theme="dark"] :is(.is-text-document #comicPdfImage, .is-text-document .comic-thumb img) { filter: invert(0.89) hue-rotate(180deg); }
+
+/* --------------------------------------------------------------------------
+   17. CONTACTO CON UN TOQUE Y COMPARTIR
+   -------------------------------------------------------------------------- */
+.contact-link {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 9px 14px;
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid rgba(132, 204, 22, 0.45);
+  border-radius: 10px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.contact-link:hover { color: #12131a; background: #a3e635; border-color: #a3e635; }
+.contact-link:focus-visible,
+.society-board a:focus-visible { outline: 3px solid #84cc16; outline-offset: 2px; }
+.contact-link svg,
+#comicShare svg { flex: 0 0 auto; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#comicShare svg { width: 18px; height: 18px; }
+
+.society-board a { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: #70b000; text-underline-offset: 3px; }
+.society-board a:hover { text-decoration-thickness: 3px; }
+
+#comicShareText { font: inherit; }
+
+@media (max-width: 700px) {
+  .comic-reader-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  #comicShare,
+  .comic-next-interview { grid-column: 1 / -1; }
+}
