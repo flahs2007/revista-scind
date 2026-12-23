@@ -1,3 +1,7 @@
+/* Versión de la página: es el "?v=" de script.js en index.html. Se añade a imágenes y PDF
+   para que el navegador no mezcle archivos guardados de una versión anterior */
+const SITE_VERSION = document.currentScript ? new URL(document.currentScript.src).search : "";
+
 document.addEventListener("DOMContentLoaded", function () {
 
   const navbar = document.getElementById("navbar");
@@ -153,7 +157,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let zoom = 1;
     let requestId = 0;
 
-    const pagePath = (number) => `${pagesPrefix}-${number}.jpg`;
+    const pagePath = (number) => `${pagesPrefix}-${number}.jpg${SITE_VERSION}`;
     const isFullscreen = () => viewer.classList.contains("is-fullscreen");
 
     /* Tamaño con zoom 1: los cómics entran completos; los documentos verticales
@@ -294,8 +298,8 @@ document.addEventListener("DOMContentLoaded", function () {
       pageCount = Number(count);
       zoom = 1;
       title.textContent = comicTitle;
-      $("comicPdfOpen").href = comicPdf;
-      $("comicPdfDownload").href = comicPdf;
+      $("comicPdfOpen").href = comicPdf + SITE_VERSION;
+      $("comicPdfDownload").href = comicPdf + SITE_VERSION;
       comicButtons.forEach((button, position) => {
         button.setAttribute("aria-pressed", String(position === index));
         button.closest(".comic-library-card")?.classList.toggle("is-selected", position === index);
@@ -490,14 +494,14 @@ document.addEventListener("DOMContentLoaded", function () {
         const pill = edition.current ? "Edición actual" : "Archivo";
         const file = `revistas/${edition.pdf || "#"}`;
         const readHere = readable.includes(file)
-          ? `<a href="${esc(file)}" data-reader="${esc(file)}">Leer aquí</a>`
+          ? `<a href="${esc(file + SITE_VERSION)}" data-reader="${esc(file)}">Leer aquí</a>`
           : "";
         return `
           <article class="edition-card reveal${delayClass}">
             <p class="edition-pill">${esc(pill)}</p>
             <h3>${esc(edition.title || "Sin titulo")}</h3>
             <p>${esc(edition.description || "Sin descripcion")}</p>
-            <div class="edition-actions">${readHere}<a href="${esc(file)}" target="_blank" rel="noopener" class="${readHere ? "edition-secondary" : ""}">Abrir PDF</a></div>
+            <div class="edition-actions">${readHere}<a href="${esc(file + SITE_VERSION)}" target="_blank" rel="noopener" class="${readHere ? "edition-secondary" : ""}">Abrir PDF</a></div>
           </article>`;
       })
       .join("");
