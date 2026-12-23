@@ -2287,3 +2287,168 @@ h1 span, h2 span, h3 span {
   .comic-viewer-box:not(.is-fullscreen) .comic-pdf-frame { height: auto; min-height: 0; max-height: 85vh; padding-block: 0; }
   .is-fullscreen .comic-thumbs { display: none; }
 }
+
+/* --------------------------------------------------------------------------
+   16. MODO OSCURO
+   Mismo estilo cómic: fondos verde casi negro, textos claros y verde de marca.
+   -------------------------------------------------------------------------- */
+.theme-toggle {
+  display: grid;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  color: var(--comic-ink);
+  background: var(--comic-white);
+  border: var(--border-comic-sm);
+  border-radius: 8px;
+  box-shadow: var(--shadow-comic-sm);
+  cursor: pointer;
+}
+
+.theme-toggle:hover { background: #a3e635; color: #12131a; }
+.theme-toggle:focus-visible { outline: 3px solid #4d7c0f; outline-offset: 2px; }
+.theme-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle .icon-sun,
+[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+
+@media (max-width: 1100px) {
+  .theme-toggle { margin-left: auto; }
+  .nav-wrap { gap: 12px; }
+}
+
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .nav-links { gap: 6px; }
+  .nav-links a { padding-inline: 9px; }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --on-green: #12131a;   /* texto sobre verde de marca */
+  --line: #587637;       /* bordes */
+  --shade: #33461f;      /* sombra marcada */
+  --raised: #263120;     /* superficie elevada */
+  --lime: #b5e06f;       /* texto de acento */
+  --soft: #bcc8ae;       /* texto secundario */
+
+  --comic-bg: #10160d;
+  --comic-bg-dot: #1c2715;
+  --comic-ink: #eff5e7;
+  --comic-white: #1b2416;
+  --comic-muted: var(--soft);
+  --comic-dark-bg: #0a0e08;
+  --comic-dark-panel: #1b2416;
+  --comic-dark-text: #eff5e7;
+
+  --border-comic: 3px solid var(--line);
+  --border-comic-sm: 2px solid var(--line);
+  --border-comic-thick: 3.5px solid var(--line);
+  --shadow-comic-sm: 3px 3px 0 var(--shade);
+  --shadow-comic: 5px 5px 0 var(--shade);
+  --shadow-comic-lg: 8px 8px 0 var(--shade);
+  --shadow-comic-hover: 7px 7px 0 var(--shade);
+}
+
+/* Texto oscuro sobre los elementos verdes */
+[data-theme="dark"] :is(.eyebrow, .btn-gold, .hero-copy h1 span, .mosaic-main a, .filter-btn.active, .check-list li::before,
+  .article-card a, .timeline-item time, .edition-pill, .viewer-control-btn, .comic-side-btn, .comic-switch[aria-current],
+  .comic-next-interview.is-highlighted, .nav-links a:hover, .mobile-menu a:hover),
+[data-theme="dark"] .article-card[data-cat="experiencias"] .tag { color: var(--on-green); }
+
+/* Texto blanco sobre colores intensos */
+[data-theme="dark"] :is(.hero-accreditation-label, .tag, .device-screen, .device-screen h2, .device-phone-screen, .section-alt .section-head h2,
+  .society-grid h2, .check-list li, .edition-card a, .comic-placeholder-cover, .comic-select-btn[aria-pressed="true"]) { color: #fff; }
+
+[data-theme="dark"] :is(.btn-gold:hover, .viewer-control-btn:hover:not(:disabled), .comic-side-btn:hover) { color: var(--on-green); background: #a3e635; }
+[data-theme="dark"] :is(.btn-ghost:hover, .filter-btn:hover:not(.active)) { background: var(--raised); }
+
+/* Textos secundarios y de acento */
+[data-theme="dark"] :is(.mosaic-main p:not(.tag), .info-card p, .society-board p, .society-grid > div > p:not(.eyebrow),
+  .article-card p:not(.tag), .timeline-item p, .edition-card p:not(.edition-pill), .comic-library-card p:not(.comic-card-label),
+  .comic-reader-footer p, .section-alt .section-head p:not(.eyebrow), .footer-grid p, .footer-bottom p, .device-copy,
+  .device-card p, .device-phone-screen span) { color: var(--soft); }
+[data-theme="dark"] :is(.brand-text small, .society-board small, .comic-library-card .comic-card-label, .footer-grid h4, .device-screen h2 span) { color: var(--lime); }
+[data-theme="dark"] :is(.footer-grid h3, .strip-row span, .device-kicker, .device-card h3, .device-phone-screen h3) { color: #a3d63c; }
+
+[data-theme="dark"] .comic-placeholder-cover small { color: #f3fbe4; }
+
+/* Títulos: sombra verde, sin contorno blanco */
+[data-theme="dark"] :is(.section-head h2, .society-grid h2) { text-shadow: 3px 3px 0 #3f6212; }
+[data-theme="dark"] .hero-copy h1 { text-shadow: 4px 4px 0 #3f6212; }
+[data-theme="dark"] .hero-copy h1 span { text-shadow: none; }
+
+/* Encabezado */
+[data-theme="dark"] .site-header { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
+[data-theme="dark"] .site-header.scrolled { background: #161e12; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .header-line { background: repeating-linear-gradient(45deg, #70b000 0 15px, #0a0e08 15px 30px); border-bottom-color: #0a0e08; }
+[data-theme="dark"] .hamburger span { background: var(--on-green); }
+[data-theme="dark"] .mobile-menu { box-shadow: 0 10px 0 rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .mobile-menu a:not(:hover) { background: var(--raised); }
+[data-theme="dark"] :is(.nav-links a:hover, .btn:active, .filter-btn.active) { box-shadow: 2px 2px 0 var(--shade); }
+
+/* Portada */
+[data-theme="dark"] .hero { background: linear-gradient(180deg, #131b0f 0%, #1d2b12 100%); }
+[data-theme="dark"] .hero-aurora { opacity: 0.1; }
+[data-theme="dark"] .hero-gridlines { opacity: 0.3; }
+[data-theme="dark"] .hero-copy .lead { color: #e3ebd8; }
+[data-theme="dark"] .hero-copy .lead::after { filter: drop-shadow(0 3px 0 var(--line)); }
+[data-theme="dark"] .hero-accreditation-card { background: var(--raised); }
+[data-theme="dark"] .hero-metrics article:nth-child(n) { background: var(--comic-white); }
+[data-theme="dark"] :is(.device-screen, .device-phone-screen) { background: #0f150c; }
+[data-theme="dark"] .device-card { background: #1b2416; border-color: var(--line); }
+[data-theme="dark"] .device-base { background: #39482c; }
+[data-theme="dark"] .device-base::after { background: #0a0e08; }
+[data-theme="dark"] .device-phone-screen { border-color: #0a0e08; }
+[data-theme="dark"] .device-phone-screen p { color: #ff8b9d; }
+[data-theme="dark"] .strip { background: #0a0e08; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35); }
+
+/* Tarjetas */
+[data-theme="dark"] .mosaic-main { background: #202b19; }
+[data-theme="dark"] .mosaic-main a:hover { color: var(--comic-ink); }
+[data-theme="dark"] .info-card:nth-child(2) { background: #1d2919; }
+[data-theme="dark"] .info-card:nth-child(3) { background: #18271c; }
+[data-theme="dark"] .info-card:nth-child(4) { background: #231f2c; }
+[data-theme="dark"] .info-card:nth-child(5) { background: #2a2217; }
+[data-theme="dark"] .section-alt { background-image: radial-gradient(rgba(163, 230, 53, 0.09) 16%, transparent 17%); }
+[data-theme="dark"] .check-list li { border-color: var(--line); box-shadow: 3px 3px 0 var(--shade); }
+[data-theme="dark"] .society-board article:nth-child(n) { background: var(--comic-white); }
+[data-theme="dark"] .article-card-featured { background: linear-gradient(135deg, #2b3c19 0%, var(--comic-white) 58%); }
+[data-theme="dark"] .article-card-featured::after { color: var(--lime); text-shadow: none; }
+[data-theme="dark"] .article-card a:hover { color: #a3e635; background: #0a0e08; }
+[data-theme="dark"] .edition-card:hover { box-shadow: 10px 10px 0 var(--shade); }
+[data-theme="dark"] .edition-card a.edition-secondary { background: var(--raised); }
+[data-theme="dark"] .edition-card a:hover,
+[data-theme="dark"] .edition-card a.edition-secondary:hover { background: #d92638; }
+[data-theme="dark"] .site-footer { background: #0a0e08; }
+[data-theme="dark"] .footer-bottom { border-top-color: var(--shade); }
+
+/* Biblioteca */
+[data-theme="dark"] .section-comic-reader { background-color: #0d120a; background-image: radial-gradient(rgba(163, 230, 53, 0.1) 1px, transparent 1px); }
+[data-theme="dark"] .section-comic-reader .section-head h2 { text-shadow: 3px 3px 0 #3f6212; }
+[data-theme="dark"] .comic-library-card { border-color: #3a4d29; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+[data-theme="dark"] :is(.comic-library-card:hover, .comic-library-card.is-selected) { border-color: #70b000; box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5); }
+[data-theme="dark"] .comic-library-card img { background: var(--raised); }
+[data-theme="dark"] .comic-select-btn:not([aria-pressed="true"]) { color: #e3f2cb; background: #2a3a1d; border-color: #4a6530; }
+[data-theme="dark"] .comic-select-btn:not([aria-pressed="true"]):hover { background: #374c26; }
+
+/* Visor */
+[data-theme="dark"] .comic-reader-pages { background: #2a3a1d; }
+[data-theme="dark"] .comic-switch:not([aria-current]) { background: var(--raised); }
+[data-theme="dark"] .comic-switch:not([aria-current]):hover { background: #33432a; }
+[data-theme="dark"] :is(.comic-viewer-controls, .comic-thumbs, .comic-viewer-box.is-fullscreen) { background: #24321a; }
+[data-theme="dark"] .comic-viewer-box .comic-zoom-label { color: var(--comic-ink); }
+[data-theme="dark"] .comic-viewer-box .comic-zoom-label:hover { background: #374c26; }
+[data-theme="dark"] .comic-progress-track { background: #0f150c; border-color: var(--line); }
+[data-theme="dark"] .comic-stage-wrap { background: radial-gradient(#2b3920 1.6px, transparent 1.6px) 0 0 / 18px 18px #131a0f; }
+[data-theme="dark"] .comic-page-mat { outline-color: var(--line); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45); }
+[data-theme="dark"] .comic-loading { background: rgba(19, 26, 15, 0.82); }
+[data-theme="dark"] .comic-spinner { border-color: var(--shade); border-top-color: #a3e635; }
+[data-theme="dark"] .comic-reader-download:not(.is-highlighted) { background: var(--raised); }
+[data-theme="dark"] .comic-reader-download:not(.is-highlighted):hover { background: #374c26; }
+[data-theme="dark"] :is(.theme-toggle, .comic-pdf-frame, .comic-switch, .comic-thumb, .comic-side-btn, .viewer-control-btn, .comic-zoom-label,
+  .comic-reader-download, .comic-select-btn):focus-visible { outline-color: #d9f99d; }
+
+/* Los documentos de solo texto se leen con letra clara sobre fondo oscuro; los cómics conservan sus colores */
+[data-theme="dark"] :is(.is-text-document #comicPdfImage, .is-text-document .comic-thumb img) { filter: invert(0.89) hue-rotate(180deg); }
