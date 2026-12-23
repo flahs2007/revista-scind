@@ -8,6 +8,7 @@ Cómo publicar una edición nueva
    - title: título que se verá en la página
    - description: descripción breve
    - pdf: nombre exacto del archivo PDF
+   - article (opcional): página del artículo, si tiene una. Ejemplo: articulos/arcu-sur.html
 4) Separa los bloques con una coma. Después del último no va coma.
 5) Guarda y recarga index.html.
 
@@ -27,5 +28,6 @@ El botón "Leer aquí" aparecerá solo en la sección Ediciones.
 
 MUY IMPORTANTE: cada vez que cambies algo de la página
 
-En index.html, busca "?v=" y sube el número en todos (por ejemplo, de ?v=4 a ?v=5).
+En index.html y en las páginas de la carpeta articulos/, busca "?v="
+y sube el número en todos (por ejemplo, de ?v=5 a ?v=6).
 Así todos los visitantes ven los archivos nuevos y no los que guardó su navegador.
