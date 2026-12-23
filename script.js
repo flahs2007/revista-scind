@@ -202,8 +202,9 @@ document.addEventListener("DOMContentLoaded", function () {
       nextButtons.forEach((button) => { button.disabled = page >= pageCount; });
       nextInterview.classList.toggle("is-highlighted", page === pageCount);
       [...thumbs.children].forEach((thumb, index) => {
-        if (index + 1 === page) thumb.setAttribute("aria-current", "page");
-        else thumb.removeAttribute("aria-current");
+        if (index + 1 !== page) { thumb.removeAttribute("aria-current"); return; }
+        thumb.setAttribute("aria-current", "page");
+        thumbs.scrollTo({ left: thumb.offsetLeft - thumbs.offsetLeft - (thumbs.clientWidth - thumb.offsetWidth) / 2, behavior: "smooth" });
       });
     }
 
