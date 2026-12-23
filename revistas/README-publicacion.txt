@@ -1,22 +1,24 @@
-﻿Publicacion super facil (sin formulario web)
+Cómo publicar una edición nueva
 
-Pasos:
-1) Copia tus PDF dentro de la carpeta: revistas/
-2) Ejecuta: actualizar-ediciones.cmd
-3) Recarga index.html
+1) Copia el PDF dentro de la carpeta: revistas/
+   Usa un nombre sin espacios ni tildes. Ejemplo: vol-7-2026.pdf
+2) Abre revistas/contenido.js con un editor de texto.
+3) Copia uno de los bloques que están entre llaves { } y cambia sus datos:
+   - current: true solo en la edición actual, false en las demás
+   - title: título que se verá en la página
+   - description: descripción breve
+   - pdf: nombre exacto del archivo PDF
+4) Separa los bloques con una coma. Después del último no va coma.
+5) Guarda y recarga index.html.
 
-Eso hace automaticamente:
-- Detecta todos los PDF en revistas/
-- Actualiza revistas/contenido.js
-- Marca como edicion actual el PDF mas reciente
+Leer una publicación dentro del visor (opcional)
 
-Formato recomendado de nombre PDF:
-- Vol-7-2026.pdf
-- Edicion-Especial-2026.pdf
-
-Nota:
-- El titulo se genera desde el nombre del archivo.
-- Si quieres cambiar descripciones personalizadas, edita luego revistas/contenido.js
-
-Si no hay PDFs en revistas/:
-- La seccion "Ediciones" mostrara que no hay ediciones cargadas.
+1) Exporta cada página del PDF como imagen JPG y guárdalas en
+   revistas/img/publicaciones/ con el nombre: vol-7-2026-1.jpg, vol-7-2026-2.jpg...
+2) En index.html, dentro de la sección "comics", copia una tarjeta
+   "comic-library-card" y cambia sus textos y estos datos del botón:
+   - data-comic-pdf: ruta del PDF
+   - data-comic-title: título
+   - data-comic-pages: ruta de las imágenes, sin el "-1.jpg" final
+   - data-page-count: cantidad de páginas
+El botón "Leer aquí" aparecerá solo en la sección Ediciones.

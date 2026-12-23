@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const filter = button.dataset.filter;
       articleCards.forEach((card) => {
         const shouldShow = filter === "all" || card.dataset.cat === filter;
-        card.style.display = shouldShow ? "block" : "none";
+        card.style.display = shouldShow ? "" : "none";
       });
     });
   });
@@ -124,51 +124,323 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   observeNewReveals();
 
-  /* ---- Biblioteca de cómics: un solo PDF activo para carga rápida ---- */
-  const comicReader = document.getElementById("comicPdfReader");
-  const comicReaderTitle = document.getElementById("comic-reader-title");
-  const comicReaderStatus = document.getElementById("comicReaderStatus");
-  const comicPdfOpen = document.getElementById("comicPdfOpen");
-  const comicViewer = document.querySelector(".comic-viewer-box");
-  const comicButtons = document.querySelectorAll(".comic-select-btn");
+  /* ---- Visor de entrevistas y publicaciones ---- */
+  function initComicReader() {
+    const $ = (id) => document.getElementById(id);
+    const viewer = $("comicViewer");
+    const stage = $("comicPdfStage");
+    const mat = $("comicPageMat");
+    const image = $("comicPdfImage");
+    const loading = $("comicLoading");
+    const status = $("comicReaderStatus");
+    const title = $("comic-reader-title");
+    const thumbs = $("comicThumbs");
+    const switcher = $("comicSwitcher");
+    const zoomLabel = $("comicZoomLabel");
+    const nextInterview = $("comicNextInterview");
+    const prevButtons = [$("comicPrevPage"), $("comicSidePrev")];
+    const nextButtons = [$("comicNextPage"), $("comicSideNext")];
+    const comicButtons = [...document.querySelectorAll(".comic-select-btn")];
+    if (!viewer || !stage || !image || !comicButtons.length) return;
 
-  function selectComic(button, shouldScroll) {
-    if (!comicReader || !button) return;
-    const pdf = button.dataset.comicPdf;
-    const title = button.dataset.comicTitle;
-    if (!pdf || !title) return;
+    const MAX_ZOOM = 4;
+    const CLICK_ZOOM = 2.4;
+    const DOCUMENT_WIDTH = 900;
+    let comicIndex = 0;
+    let page = 1;
+    let pageCount = 0;
+    let pagesPrefix = "";
+    let zoom = 1;
+    let requestId = 0;
 
-    comicButtons.forEach((item) => {
-      const selected = item === button;
-      item.setAttribute("aria-pressed", String(selected));
-      item.closest(".comic-library-card")?.classList.toggle("is-selected", selected);
-    });
+    const pagePath = (number) => `${pagesPrefix}-${number}.jpg`;
+    const isFullscreen = () => viewer.classList.contains("is-fullscreen");
 
-    comicReaderTitle.textContent = title;
-    comicReader.title = `Cómic ${title}`;
-    comicPdfOpen.href = pdf;
-
-    if (comicReader.dataset.pdf !== pdf) {
-      comicReaderStatus.textContent = "Cargando cómic...";
-      comicReader.dataset.pdf = pdf;
-      comicReader.src = `${pdf}#view=FitH`;
-    } else {
-      comicReaderStatus.textContent = "4 páginas";
+    /* Tamaño con zoom 1: los cómics entran completos; los documentos verticales
+       ocupan el ancho para que el texto se lea y se recorren hacia abajo */
+    function layout() {
+      if (!image.naturalWidth) return;
+      const style = getComputedStyle(stage);
+      const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const heightLimit = parseFloat(style.maxHeight); // en pantallas medianas y pequeñas el lector se adapta a la página
+      const maxWidth = stage.offsetWidth - padX - 2;
+      const maxHeight = heightLimit ? heightLimit - padY : stage.offsetHeight - padY - 2;
+      const limit = isFullscreen() ? 2 : 1;
+      const isDocument = image.naturalHeight > image.naturalWidth;
+      const secondLimit = isDocument ? DOCUMENT_WIDTH / image.naturalWidth : maxHeight / image.naturalHeight;
+      const fit = Math.min(limit, maxWidth / image.naturalWidth, secondLimit);
+      mat.style.width = `${Math.round(image.naturalWidth * fit * zoom)}px`;
+      mat.style.height = `${Math.round(image.naturalHeight * fit * zoom)}px`;
+      stage.classList.toggle("is-zoomed", zoom > 1);
+      zoomLabel.textContent = zoom === 1 ? "Ajustar" : `${Math.round(zoom * 100)}%`;
+      $("comicZoomOut").disabled = zoom <= 1;
+      $("comicZoomIn").disabled = zoom >= MAX_ZOOM;
     }
 
-    if (shouldScroll && comicViewer) scrollToSection(comicViewer);
-  }
+    /* Cambia el zoom sin mover el punto que se está mirando */
+    function zoomTo(value, clientX, clientY) {
+      const stageBox = stage.getBoundingClientRect();
+      const x = clientX ?? stageBox.left + stageBox.width / 2;
+      const y = clientY ?? stageBox.top + stageBox.height / 2;
+      const before = mat.getBoundingClientRect();
+      const ratioX = Math.min(1, Math.max(0, (x - before.left) / before.width));
+      const ratioY = Math.min(1, Math.max(0, (y - before.top) / before.height));
+      zoom = Math.min(MAX_ZOOM, Math.max(1, value));
+      if (zoom < 1.05) zoom = 1;
+      layout();
+      const after = mat.getBoundingClientRect();
+      stage.scrollLeft += after.left + after.width * ratioX - x;
+      stage.scrollTop += after.top + after.height * ratioY - y;
+    }
 
-  if (comicReader) {
-    comicReader.dataset.pdf = "revistas/entrevista-paola-alvarez.pdf";
-    comicReader.addEventListener("load", () => {
-      comicReaderStatus.textContent = "4 páginas";
+    function updateControls() {
+      $("comicCurrentPage").textContent = String(page);
+      $("comicTotalPages").textContent = String(pageCount);
+      $("comicProgress").style.width = `${(page / pageCount) * 100}%`;
+      prevButtons.forEach((button) => { button.disabled = page <= 1; });
+      nextButtons.forEach((button) => { button.disabled = page >= pageCount; });
+      nextInterview.classList.toggle("is-highlighted", page === pageCount);
+      [...thumbs.children].forEach((thumb, index) => {
+        if (index + 1 === page) thumb.setAttribute("aria-current", "page");
+        else thumb.removeAttribute("aria-current");
+      });
+    }
+
+    function setLoading(message, isError) {
+      loading.hidden = !message;
+      loading.classList.toggle("is-error", Boolean(isError));
+      if (message) loading.lastElementChild.textContent = message;
+    }
+
+    /* La página actual sigue visible hasta que la nueva está lista */
+    function showPage(number) {
+      if (number < 1 || number > pageCount) return;
+      page = number;
+      updateControls();
+      const id = ++requestId;
+      const path = pagePath(page);
+      const loader = new Image();
+      const spinner = window.setTimeout(() => setLoading("Cargando página…"), 200);
+      loader.onload = () => {
+        window.clearTimeout(spinner);
+        if (id !== requestId) return;
+        image.onload = () => {
+          if (id !== requestId) return;
+          image.hidden = false;
+          setLoading("");
+          layout();
+          stage.scrollTo(0, 0);
+        };
+        image.src = path;
+        image.alt = `Página ${page} de ${pageCount}: ${title.textContent}`;
+        image.classList.remove("page-enter");
+        void image.offsetWidth;
+        image.classList.add("page-enter");
+        status.textContent = `Página ${page} de ${pageCount}`;
+        if (page < pageCount) new Image().src = pagePath(page + 1);
+      };
+      loader.onerror = () => {
+        window.clearTimeout(spinner);
+        if (id !== requestId) return;
+        image.hidden = true;
+        setLoading("No se pudo cargar esta página.", true);
+        status.textContent = "Error al cargar";
+      };
+      loader.src = path;
+    }
+
+    function renderThumbs() {
+      thumbs.replaceChildren(...Array.from({ length: pageCount }, (_, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "comic-thumb";
+        button.setAttribute("aria-label", `Ir a la página ${index + 1}`);
+        const picture = document.createElement("img");
+        picture.loading = "lazy";
+        picture.alt = "";
+        picture.src = pagePath(index + 1);
+        const number = document.createElement("span");
+        number.textContent = String(index + 1);
+        button.append(picture, number);
+        button.addEventListener("click", () => showPage(index + 1));
+        return button;
+      }));
+    }
+
+    /* Portadas pequeñas para cambiar de publicación; salen de las tarjetas de la biblioteca */
+    function renderSwitcher() {
+      switcher.replaceChildren(...comicButtons.map((source, index) => {
+        const card = source.closest(".comic-library-card");
+        const cover = card.querySelector("img, .comic-placeholder-cover").cloneNode(true);
+        if (cover.tagName === "IMG") cover.alt = "";
+        const name = document.createElement("span");
+        name.className = "comic-switch-name";
+        name.textContent = card.querySelector("h3").textContent;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "comic-switch";
+        button.append(cover, name);
+        button.addEventListener("click", () => openComic(index, false));
+        return button;
+      }));
+    }
+
+    function openComic(index, shouldScroll) {
+      const { comicPdf, comicTitle, comicPages, pageCount: count } = comicButtons[index].dataset;
+      comicIndex = index;
+      pagesPrefix = comicPages;
+      pageCount = Number(count);
+      zoom = 1;
+      title.textContent = comicTitle;
+      $("comicPdfOpen").href = comicPdf;
+      $("comicPdfDownload").href = comicPdf;
+      comicButtons.forEach((button, position) => {
+        button.setAttribute("aria-pressed", String(position === index));
+        button.closest(".comic-library-card")?.classList.toggle("is-selected", position === index);
+      });
+      [...switcher.children].forEach((item, position) => {
+        if (position !== index) { item.removeAttribute("aria-current"); return; }
+        item.setAttribute("aria-current", "true");
+        switcher.scrollTo({ left: item.offsetLeft - (switcher.clientWidth - item.offsetWidth) / 2, behavior: "smooth" });
+      });
+      const following = comicButtons[(index + 1) % comicButtons.length].dataset.comicTitle;
+      nextInterview.textContent = `Siguiente: ${following.replace(/^Entrevista a /, "")} →`;
+      renderThumbs();
+      showPage(1);
+      if (shouldScroll && !isFullscreen()) scrollToSection(viewer);
+    }
+
+    /* Pantalla completa, con alternativa para navegadores que no la permiten (iPhone) */
+    function setFullscreen(active) {
+      viewer.classList.toggle("is-fullscreen", active);
+      document.documentElement.classList.toggle("reader-open", active);
+      const button = $("comicFullscreen");
+      button.textContent = active ? "✕" : "⛶";
+      button.setAttribute("aria-label", active ? "Salir de pantalla completa" : "Ver a pantalla completa");
+      zoom = 1;
+      layout();
+    }
+    function toggleFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (isFullscreen()) setFullscreen(false);
+      else if (viewer.requestFullscreen) viewer.requestFullscreen().catch(() => setFullscreen(true));
+      else setFullscreen(true);
+    }
+    document.addEventListener("fullscreenchange", () => setFullscreen(document.fullscreenElement === viewer));
+
+    /* Botones */
+    comicButtons.forEach((button, index) => button.addEventListener("click", () => openComic(index, true)));
+    /* Enlaces de otras secciones que abren una publicación en el visor */
+    document.addEventListener("click", (event) => {
+      const link = event.target.closest("[data-reader]");
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const index = comicButtons.findIndex((button) => button.dataset.comicPdf === link.dataset.reader);
+      if (index < 0) return;
+      event.preventDefault();
+      openComic(index, true);
     });
-  }
+    prevButtons.forEach((button) => button.addEventListener("click", () => showPage(page - 1)));
+    nextButtons.forEach((button) => button.addEventListener("click", () => showPage(page + 1)));
+    $("comicZoomIn").addEventListener("click", () => zoomTo(zoom * 1.35));
+    $("comicZoomOut").addEventListener("click", () => zoomTo(zoom / 1.35));
+    zoomLabel.addEventListener("click", () => zoomTo(1));
+    $("comicFullscreen").addEventListener("click", toggleFullscreen);
+    nextInterview.addEventListener("click", () => openComic((comicIndex + 1) % comicButtons.length, true));
 
-  comicButtons.forEach((button) => {
-    button.addEventListener("click", () => selectComic(button, true));
-  });
+    /* Ratón: clic para ampliar, arrastrar para moverse, Ctrl + rueda para zoom */
+    let drag = null;
+    let suppressClick = false;
+    stage.addEventListener("pointerdown", (event) => {
+      suppressClick = false;
+      if (event.pointerType !== "mouse" || event.button !== 0) return;
+      if (stage.scrollHeight <= stage.clientHeight && stage.scrollWidth <= stage.clientWidth) return;
+      drag = { x: event.clientX, y: event.clientY, left: stage.scrollLeft, top: stage.scrollTop };
+    });
+    window.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const dx = event.clientX - drag.x;
+      const dy = event.clientY - drag.y;
+      if (!suppressClick && Math.hypot(dx, dy) < 5) return;
+      suppressClick = true;
+      stage.classList.add("is-dragging");
+      stage.scrollLeft = drag.left - dx;
+      stage.scrollTop = drag.top - dy;
+    });
+    ["pointerup", "pointercancel"].forEach((type) => window.addEventListener(type, () => {
+      drag = null;
+      stage.classList.remove("is-dragging");
+    }));
+    image.addEventListener("click", (event) => {
+      if (suppressClick) return;
+      const wideEnough = mat.offsetWidth >= 800 && image.naturalHeight > image.naturalWidth;
+      zoomTo(zoom > 1 ? 1 : wideEnough ? 1.5 : CLICK_ZOOM, event.clientX, event.clientY);
+    });
+    stage.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      zoomTo(zoom * Math.exp(-event.deltaY * 0.004), event.clientX, event.clientY);
+    }, { passive: false });
+
+    /* Táctil: deslizar para cambiar de página y pellizcar para ampliar */
+    let swipe = null;
+    let pinch = null;
+    const distance = (touches) => Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
+    stage.addEventListener("touchstart", (event) => {
+      if (event.touches.length === 2) {
+        pinch = { distance: distance(event.touches), zoom };
+        swipe = null;
+      } else if (event.touches.length === 1 && zoom === 1) {
+        swipe = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }
+    }, { passive: true });
+    stage.addEventListener("touchmove", (event) => {
+      if (!pinch || event.touches.length !== 2) return;
+      event.preventDefault();
+      const [a, b] = event.touches;
+      zoomTo(pinch.zoom * distance(event.touches) / pinch.distance, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
+    }, { passive: false });
+    stage.addEventListener("touchend", (event) => {
+      if (event.touches.length < 2) pinch = null;
+      if (!swipe) return;
+      const dx = event.changedTouches[0].clientX - swipe.x;
+      const dy = event.changedTouches[0].clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) showPage(page + (dx < 0 ? 1 : -1));
+    });
+    stage.addEventListener("touchcancel", () => { swipe = null; pinch = null; });
+
+    /* Teclado: activo si el lector está en uso o a la vista */
+    function readerHasKeyboard() {
+      if (isFullscreen() || viewer.contains(document.activeElement)) return true;
+      if (document.activeElement !== document.body) return false;
+      const box = stage.getBoundingClientRect();
+      const middle = window.innerHeight / 2;
+      return box.top < middle && box.bottom > middle;
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || !readerHasKeyboard()) return;
+      const actions = {
+        ArrowRight: () => showPage(page + 1),
+        ArrowLeft: () => showPage(page - 1),
+        "+": () => zoomTo(zoom * 1.35),
+        "-": () => zoomTo(zoom / 1.35),
+        0: () => zoomTo(1),
+        f: toggleFullscreen
+      };
+      if (event.key === "Escape" && isFullscreen() && !document.fullscreenElement) setFullscreen(false);
+      const action = actions[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+      if (!action) return;
+      event.preventDefault();
+      action();
+    });
+
+    renderSwitcher();
+    new ResizeObserver(layout).observe(viewer);
+    window.addEventListener("resize", layout);
+    openComic(Math.max(0, comicButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true")), false);
+  }
+  initComicReader();
 
   /* ---- Editions renderer ---- */
   function esc(value) {
@@ -210,16 +482,21 @@ document.addEventListener("DOMContentLoaded", function () {
       observeNewReveals();
       return;
     }
+    const readable = [...document.querySelectorAll(".comic-select-btn")].map((button) => button.dataset.comicPdf);
     container.innerHTML = editions
       .map((edition, index) => {
         const delayClass = index % 3 === 1 ? " reveal-delay" : index % 3 === 2 ? " reveal-delay-2" : "";
-        const pill = edition.current ? "Edicion actual" : "Archivo";
+        const pill = edition.current ? "Edición actual" : "Archivo";
+        const file = `revistas/${edition.pdf || "#"}`;
+        const readHere = readable.includes(file)
+          ? `<a href="${esc(file)}" data-reader="${esc(file)}">Leer aquí</a>`
+          : "";
         return `
           <article class="edition-card reveal${delayClass}">
             <p class="edition-pill">${esc(pill)}</p>
             <h3>${esc(edition.title || "Sin titulo")}</h3>
             <p>${esc(edition.description || "Sin descripcion")}</p>
-            <a href="revistas/${esc(edition.pdf || "#")}" target="_blank" rel="noopener">Abrir PDF</a>
+            <div class="edition-actions">${readHere}<a href="${esc(file)}" target="_blank" rel="noopener" class="${readHere ? "edition-secondary" : ""}">Abrir PDF</a></div>
           </article>`;
       })
       .join("");
