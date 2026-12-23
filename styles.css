@@ -2450,9 +2450,6 @@ h1 span, h2 span, h3 span {
 [data-theme="dark"] :is(.theme-toggle, .comic-pdf-frame, .comic-switch, .comic-thumb, .comic-side-btn, .viewer-control-btn, .comic-zoom-label,
   .comic-reader-download, .comic-select-btn):focus-visible { outline-color: #d9f99d; }
 
-/* Los documentos de solo texto se leen con letra clara sobre fondo oscuro; los cómics conservan sus colores */
-[data-theme="dark"] :is(.is-text-document #comicPdfImage, .is-text-document .comic-thumb img) { filter: invert(0.89) hue-rotate(180deg); }
-
 /* --------------------------------------------------------------------------
    17. CONTACTO CON UN TOQUE Y COMPARTIR
    -------------------------------------------------------------------------- */

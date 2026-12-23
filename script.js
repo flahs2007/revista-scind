@@ -2,6 +2,18 @@
    para que el navegador no mezcle archivos guardados de una versión anterior */
 const SITE_VERSION = document.currentScript ? new URL(document.currentScript.src).search : "";
 
+/* Publicaciones que antes se leían en el visor y ahora tienen su propia página: los enlaces ya compartidos llevan a ella */
+const MOVED_TO_ARTICLE = {
+  "#leer-arcu-sur": "articulos/arcu-sur.html",
+  "#leer-aslein-bolivia-2026": "articulos/aslein-bolivia-2026.html"
+};
+function openMovedArticle() {
+  const article = MOVED_TO_ARTICLE[location.hash.toLowerCase()];
+  if (article && document.getElementById("comicViewer")) location.replace(article);
+}
+openMovedArticle();
+window.addEventListener("hashchange", openMovedArticle);
+
 document.addEventListener("DOMContentLoaded", function () {
 
   const navbar = document.getElementById("navbar");
@@ -144,6 +156,51 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
   observeNewReveals();
+
+  /* ---- Compartir: en el celular abre el menú; en la computadora copia el enlace ---- */
+  let shareTimer = 0;
+  async function sharePage(hash, name, label) {
+    const url = location.origin + location.pathname + hash;
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try { await navigator.share({ title: `${name} | Revista Industrial UCB`, url }); return; }
+      catch (error) { if (error.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      label.textContent = "¡Enlace copiado!";
+      window.clearTimeout(shareTimer);
+      shareTimer = window.setTimeout(() => { label.textContent = "Compartir"; }, 2500);
+    } catch {
+      window.prompt("Copia este enlace:", url);
+    }
+  }
+  const articleShare = document.getElementById("articleShare");
+  articleShare?.addEventListener("click", () => sharePage("", articleShare.dataset.title, document.getElementById("articleShareText")));
+
+  /* ---- Pestañas de los artículos ---- */
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    function selectTab(selected) {
+      tabs.forEach((tab) => {
+        const active = tab === selected;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+      });
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectTab(tab));
+      tab.addEventListener("keydown", (event) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        selectTab(next);
+        next.focus();
+      });
+    });
+    selectTab(tabs[0]);
+  });
 
   /* ---- Visor de entrevistas y publicaciones ---- */
   function initComicReader() {
@@ -328,7 +385,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
       const following = comicButtons[(index + 1) % comicButtons.length].dataset.comicTitle;
       nextInterview.textContent = `Siguiente: ${following.replace(/^Entrevista a /, "")} →`;
-      viewer.classList.toggle("is-text-document", "textDocument" in comicButtons[index].dataset);
       renderThumbs();
       showPage(1);
       if (shouldScroll && !isFullscreen()) scrollToSection(viewer);
@@ -347,29 +403,7 @@ document.addEventListener("DOMContentLoaded", function () {
       try { history.replaceState(null, "", readerHash(index)); } catch { /* el visor funciona igual sin cambiar la dirección */ }
     }
 
-    const shareText = $("comicShareText");
-    let shareTimer = 0;
-    function announceShare(message) {
-      shareText.textContent = message;
-      window.clearTimeout(shareTimer);
-      shareTimer = window.setTimeout(() => { shareText.textContent = "Compartir"; }, 2500);
-    }
-
-    /* En el celular abre el menú de compartir; en la computadora copia el enlace */
-    async function shareComic() {
-      const url = location.origin + location.pathname + readerHash(comicIndex);
-      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-        try { await navigator.share({ title: `${title.textContent} | Revista Industrial UCB`, url }); return; }
-        catch (error) { if (error.name === "AbortError") return; }
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        announceShare("¡Enlace copiado!");
-      } catch {
-        window.prompt("Copia este enlace:", url);
-      }
-    }
-    $("comicShare").addEventListener("click", shareComic);
+    $("comicShare").addEventListener("click", () => sharePage(readerHash(comicIndex), title.textContent, $("comicShareText")));
 
     /* Pantalla completa, con alternativa para navegadores que no la permiten (iPhone) */
     function setFullscreen(active) {
@@ -563,9 +597,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const delayClass = index % 3 === 1 ? " reveal-delay" : index % 3 === 2 ? " reveal-delay-2" : "";
         const pill = edition.current ? "Edición actual" : "Archivo";
         const file = `revistas/${edition.pdf || "#"}`;
-        const readHere = readable.includes(file)
-          ? `<a href="${esc(file + SITE_VERSION)}" data-reader="${esc(file)}">Leer aquí</a>`
-          : "";
+        const readHere = edition.article
+          ? `<a href="${esc(edition.article)}">Leer artículo</a>`
+          : readable.includes(file)
+            ? `<a href="${esc(file + SITE_VERSION)}" data-reader="${esc(file)}">Leer aquí</a>`
+            : "";
         return `
           <article class="edition-card reveal${delayClass}">
             <p class="edition-pill">${esc(pill)}</p>

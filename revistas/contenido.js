@@ -4,13 +4,15 @@ window.REVISTA_CONTENIDO = {
       "current": true,
       "title": "Reacreditación ARCU-SUR",
       "description": "Publicación destacada sobre la acreditación regional de Ingeniería Industrial UCB.",
-      "pdf": "arcu-sur.pdf"
+      "pdf": "arcu-sur.pdf",
+      "article": "articulos/arcu-sur.html"
     },
     {
       "current": false,
       "title": "ASLEIN Bolivia 2026",
       "description": "Encuentro académico de Ingeniería Industrial en Bolivia.",
-      "pdf": "aslein-bolivia-2026.pdf"
+      "pdf": "aslein-bolivia-2026.pdf",
+      "article": "articulos/aslein-bolivia-2026.html"
     },
     {
       "current": false,
