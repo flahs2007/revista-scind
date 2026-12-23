@@ -135,6 +135,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const status = $("comicReaderStatus");
     const title = $("comic-reader-title");
     const thumbs = $("comicThumbs");
+    const switcher = $("comicSwitcher");
     const zoomLabel = $("comicZoomLabel");
     const nextInterview = $("comicNextInterview");
     const prevButtons = [$("comicPrevPage"), $("comicSidePrev")];
@@ -267,6 +268,24 @@ document.addEventListener("DOMContentLoaded", function () {
       }));
     }
 
+    /* Portadas pequeñas para cambiar de publicación; salen de las tarjetas de la biblioteca */
+    function renderSwitcher() {
+      switcher.replaceChildren(...comicButtons.map((source, index) => {
+        const card = source.closest(".comic-library-card");
+        const cover = card.querySelector("img, .comic-placeholder-cover").cloneNode(true);
+        if (cover.tagName === "IMG") cover.alt = "";
+        const name = document.createElement("span");
+        name.className = "comic-switch-name";
+        name.textContent = card.querySelector("h3").textContent;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "comic-switch";
+        button.append(cover, name);
+        button.addEventListener("click", () => openComic(index, false));
+        return button;
+      }));
+    }
+
     function openComic(index, shouldScroll) {
       const { comicPdf, comicTitle, comicPages, pageCount: count } = comicButtons[index].dataset;
       comicIndex = index;
@@ -279,6 +298,11 @@ document.addEventListener("DOMContentLoaded", function () {
       comicButtons.forEach((button, position) => {
         button.setAttribute("aria-pressed", String(position === index));
         button.closest(".comic-library-card")?.classList.toggle("is-selected", position === index);
+      });
+      [...switcher.children].forEach((item, position) => {
+        if (position !== index) { item.removeAttribute("aria-current"); return; }
+        item.setAttribute("aria-current", "true");
+        switcher.scrollTo({ left: item.offsetLeft - (switcher.clientWidth - item.offsetWidth) / 2, behavior: "smooth" });
       });
       const following = comicButtons[(index + 1) % comicButtons.length].dataset.comicTitle;
       nextInterview.textContent = `Siguiente: ${following.replace(/^Entrevista a /, "")} →`;
@@ -411,6 +435,7 @@ document.addEventListener("DOMContentLoaded", function () {
       action();
     });
 
+    renderSwitcher();
     new ResizeObserver(layout).observe(viewer);
     window.addEventListener("resize", layout);
     openComic(Math.max(0, comicButtons.findIndex((button) => button.getAttribute("aria-pressed") === "true")), false);
